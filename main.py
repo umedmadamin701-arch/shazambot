@@ -95,9 +95,43 @@ async def start_webhook(info, port):
         except Exception as e:
             return web.json_response({"error": str(e), "type": type(e).__name__}, status=500)
     
+    # Endpoint-и reset барои аз нав танзим кардани webhook
+    # (ҳангоми хатои 404 ё дигар хатоҳо, инро дар браузер кушоед)
+    async def reset_webhook(request):
+        try:
+            # 1. Аввал webhook-ро тоза кунед
+            await bot.delete_webhook()
+            print("Webhook тоза шуд")
+            
+            # 2. Webhook-ро аз нав танзим кунед
+            await bot.set_webhook(
+                f"{webhook_url}{webhook_path}",
+                secret_token=config.SECRET,
+                drop_pending_updates=True  # паёмҳои интизориро тоза мекунад
+            )
+            print(f"Webhook аз нав танзим шуд: {webhook_url}{webhook_path}")
+            
+            # 3. Ҳолати навро санҷед
+            new_info = await bot.get_webhook_info()
+            return web.json_response({
+                "status": "success",
+                "message": "Webhook аз нав танзим шуд! Паёмҳои интизорӣ тоза шуданд.",
+                "new_webhook_url": new_info.url,
+                "new_pending_count": new_info.pending_update_count,
+                "last_error": new_info.last_error_message,
+                "next_step": "Ҳозир дар Telegram /start-ро ба бот фиристед!"
+            }, status=200)
+        except Exception as e:
+            return web.json_response({
+                "status": "error",
+                "error": str(e),
+                "type": type(e).__name__
+            }, status=500)
+    
     app.router.add_get("/", health_check)
     app.router.add_get("/health", health_check)
     app.router.add_get("/debug", debug_info)
+    app.router.add_get("/reset", reset_webhook)
     
     SimpleRequestHandler(dispatcher=dp, bot=bot, secret_token=config.SECRET).register(app, path=webhook_path)
     setup_application(app, dp, bot=bot)
