@@ -60,8 +60,44 @@ async def start_webhook(info, port):
     async def health_check(request):
         return web.Response(text="OK", status=200)
     
+    # Endpoint-и debug барои санҷиши webhook
+    async def debug_info(request):
+        try:
+            webhook_info = await bot.get_webhook_info()
+            debug_data = {
+                "bot_username": info.username if hasattr(info, 'username') else "unknown",
+                "webhook_url_config": webhook_url,
+                "webhook_path_config": webhook_path,
+                "full_webhook_url": f"{webhook_url}{webhook_path}",
+                "secret_set": bool(config.SECRET),
+                "telegram_webhook_info": {
+                    "url": webhook_info.url,
+                    "has_custom_certificate": webhook_info.has_custom_certificate,
+                    "pending_update_count": webhook_info.pending_update_count,
+                    "last_error_date": str(webhook_info.last_error_date) if webhook_info.last_error_date else None,
+                    "last_error_message": webhook_info.last_error_message,
+                    "max_connections": webhook_info.max_connections,
+                },
+                "advice": ""
+            }
+            # Тавсияҳои автоматӣ
+            if not webhook_info.url:
+                debug_data["advice"] = "❌ Webhook ба Telegram танзим нашудааст! Санҷед: WEBHOOK_URL дуруст аст?"
+            elif webhook_info.url != f"{webhook_url}{webhook_path}":
+                debug_data["advice"] = f"❌ Webhook URL нодуруст: Telegram {webhook_info.url}-ро истифода мебарад, аммо бояд {webhook_url}{webhook_path} бошад"
+            elif webhook_info.pending_update_count > 0:
+                debug_data["advice"] = f"⚠️ {webhook_info.pending_update_count} update-и интизорӣ. Ехтимолан webhook ҷавоб намедиҳад."
+            elif webhook_info.last_error_message:
+                debug_data["advice"] = f"❌ Хатои охирин: {webhook_info.last_error_message}"
+            else:
+                debug_data["advice"] = "✅ Ҳама чиз дуруст аст! Бот бояд кор кунад."
+            return web.json_response(debug_data, status=200)
+        except Exception as e:
+            return web.json_response({"error": str(e), "type": type(e).__name__}, status=500)
+    
     app.router.add_get("/", health_check)
     app.router.add_get("/health", health_check)
+    app.router.add_get("/debug", debug_info)
     
     SimpleRequestHandler(dispatcher=dp, bot=bot, secret_token=config.SECRET).register(app, path=webhook_path)
     setup_application(app, dp, bot=bot)
