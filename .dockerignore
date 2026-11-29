@@ -1,0 +1,13 @@
+__pycache__
+*.pyc
+.git
+.gitignore
+.env
+app.log
+test.json
+database.db
+songs/
+user_files/
+*.md
+!README.md
+LICENSE

@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: shazambot
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    envVars:
+      - key: TOKEN
+        sync: false
+      - key: SECRET
+        value: render-webhook-secret-2026
+      - key: WEBHOOK_PATH
+        value: /webhook
+      - key: DATABASE_URL
+        value: sqlite+aiosqlite:///database.db
+      - key: WEBHOOK_URL
+        sync: false
