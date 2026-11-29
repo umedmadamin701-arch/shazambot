@@ -20,8 +20,31 @@ async def start_polling(info):
 
 
 async def start_webhook(info, port):
+    # Санҷиши дуруст будани WEBHOOK_PATH ва WEBHOOK_URL
+    # (ҳалли хатои "path should be started with / or be empty")
+    webhook_path = config.WEBHOOK_PATH
+    if not webhook_path or not webhook_path.startswith("/"):
+        webhook_path = "/webhook"
+        print(f"⚠️  WEBHOOK_PATH холӣ ё нодуруст буд. Ба таври худкор '/webhook' гузошта шуд.")
+        config.WEBHOOK_PATH = webhook_path
+
+    webhook_url = config.WEBHOOK_URL
+    if not webhook_url:
+        print("❌ ХАТО: WEBHOOK_URL холӣ аст!")
+        print("   Дар Render → Environment илова кунед:")
+        print("   WEBHOOK_URL = https://your-app-name.onrender.com")
+        print("   (бе /webhook дар охириш)")
+        return
+
+    print(f"ℹ️  WEBHOOK_URL  = {webhook_url}")
+    print(f"ℹ️  WEBHOOK_PATH = {webhook_path}")
+
     async def on_startup(app):
-        await bot.set_webhook(config.WEBHOOK_URL, secret_token=config.SECRET)
+        await bot.set_webhook(
+            f"{webhook_url}{webhook_path}",
+            secret_token=config.SECRET
+        )
+        print(f"✅ Webhook танзим шуд: {webhook_url}{webhook_path}")
 
     async def on_shutdown(app):
         await bot.delete_webhook()
@@ -40,7 +63,7 @@ async def start_webhook(info, port):
     app.router.add_get("/", health_check)
     app.router.add_get("/health", health_check)
     
-    SimpleRequestHandler(dispatcher=dp, bot=bot, secret_token=config.SECRET).register(app, path=config.WEBHOOK_PATH)
+    SimpleRequestHandler(dispatcher=dp, bot=bot, secret_token=config.SECRET).register(app, path=webhook_path)
     setup_application(app, dp, bot=bot)
 
     print("✅ Бот дар реҷаи webhook кор мекунад...")
