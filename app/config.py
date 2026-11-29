@@ -33,7 +33,14 @@ class Config:
     ADMIN = 1000000  # ID-и воқеии администраторро гузоред
 
     # Бор кардани матнҳои пешфарзи посухи бот аз JSON
-    with open(os.path.join("app", "data", "default_texts.json")) as f:
-        DEFAULT_TEXTS = json.load(f)
+    # Ҳар як забон дар файли алоҳида дар каталоги langs нигоҳ дошта мешавад
+    _langs_dir = os.path.join("app", "data", "langs")
+    DEFAULT_TEXTS = {}
+    if os.path.isdir(_langs_dir):
+        for _fname in os.listdir(_langs_dir):
+            if _fname.endswith(".json"):
+                _lang_code = _fname[:-5]
+                with open(os.path.join(_langs_dir, _fname), encoding="utf-8") as _f:
+                    DEFAULT_TEXTS[_lang_code] = json.load(_f)
 
 config = Config()
