@@ -33,6 +33,13 @@ async def start_webhook(info, port):
     app.on_startup.append(on_startup)
     app.on_shutdown.append(on_shutdown)
     
+    # Endpoint-и health check барои Render (ҷавоби "OK" медиҳад)
+    async def health_check(request):
+        return web.Response(text="OK", status=200)
+    
+    app.router.add_get("/", health_check)
+    app.router.add_get("/health", health_check)
+    
     SimpleRequestHandler(dispatcher=dp, bot=bot, secret_token=config.SECRET).register(app, path=config.WEBHOOK_PATH)
     setup_application(app, dp, bot=bot)
 
